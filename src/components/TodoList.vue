@@ -1,52 +1,70 @@
-<script setup>
-import {ref} from 'vue';
-import TodoItem from './TodoItem.vue'
-
-const todos = ref([
-  {id: 1, text: 'Learn Vue 3'},
-  {id: 2, text: 'Build a Todo App'}
-]);
-
-const newTodo = ref('');
-
-function addTodo() {
-  if (newTodo.value.trim() === '') return;
-  todos.value.push({
-    id: Date.now(),
-    text: newTodo.value
-  });
-  newTodo.value = '';
-}
-
-function deleteTodo(id) {
-  todos.value = todos.value.filter(todo => todo.id !== id);
-}
-</script>
-
 <template>
-<div>
-  <h2>Todo List</h2>
-  <input
-    v-model='newTodo'
-    @keyup.enter='addTodo'
-    placeHolder='Add a new todo'
-  />
-  <button @click='addTodo'>Add</button>
-
-  <ul>
-    <TodoItem
-      v-gor='todo in todos'
-      :key='todo.id'
-      :todo='todo'
-      @deleteTodo='deleteTodo'
-    />
-  </ul>
-</div>
+  <div class="todo-list">
+    <div v-if="todos.length === 0" class="empty-state">
+      Задач еще нет!
+    </div>
+    <div v-else class="todos-container">
+      <Todo
+        v-for="todo in todos"
+        :key="todo.id"
+        :todo="todo"
+        @toggle="$emit('toggle-todo', $event)"
+        @delete="$emit('delete-todo', $event)"
+      />
+    </div>
+    <div class="todo-stats" v-if="todos.length > 0">
+      <span class="stats-text">
+        {{ completedCount }} of {{ todos.length }} completed
+      </span>
+    </div>
+  </div>
 </template>
 
+<script setup>
+import { computed } from 'vue'
+import Todo from './Todo.vue'
+
+const props = defineProps({
+  todos: {
+    type: Array,
+    required: true
+  }
+})
+
+const emit = defineEmits(['toggle-todo', 'delete-todo'])
+
+const completedCount = computed(() => {
+  return props.todos.filter(todo => todo.completed).length
+})
+</script>
+
 <style scoped>
-input {
-  padding: 5px;
-  margin-right: 5px;
+.todo-list {
+  min-height: 200px;
+}
+
+.empty-state {
+  text-align: center;
+  color: #666;
+  font-style: italic;
+  padding: 40px 20px;
+}
+
+.todos-container {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.todo-stats {
+  margin-top: 20px;
+  text-align: center;
+  padding-top: 15px;
+  border-top: 1px solid #eee;
+}
+
+.stats-text {
+  color: #666;
+  font-size: 14px;
 }
 </style>
